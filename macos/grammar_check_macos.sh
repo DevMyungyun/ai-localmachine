@@ -5,6 +5,14 @@
 # Ensure ollama is found (Automator often doesn't see Homebrew paths)
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 
+# Check if ollama server is running
+if ! pgrep -x "ollama" > /dev/null; then
+    # Start ollama server in the background
+    nohup ollama serve > /dev/null 2>&1 &
+    # Wait a moment for the server to start
+    sleep 2
+fi
+
 # Fetch models from ollama, skip header, quote names, and join with commas
 MODEL_LIST=$(ollama list | awk 'NR>1 {print "\"" $1 "\""}' | paste -sd ',' -)
 
