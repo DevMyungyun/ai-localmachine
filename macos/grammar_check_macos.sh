@@ -1,0 +1,37 @@
+#!/bin/bash
+
+# $1 is the text you highlighted and right-clicked
+
+# Ensure ollama is found (Automator often doesn't see Homebrew paths)
+export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+
+# Fetch models from ollama, skip header, quote names, and join with commas
+MODEL_LIST=$(ollama list | awk 'NR>1 {print "\"" $1 "\""}' | paste -sd ',' -)
+
+# Fallback if list is empty
+if [ -z "$MODEL_LIST" ]; then MODEL_LIST="\"gemma3:27b\""; fi
+
+# Show dialog to choose model
+# Use single quotes for the AppleScript command to handle the double quotes in MODEL_LIST correctly
+MODEL=$(osascript -e 'choose from list {'"$MODEL_LIST"'} with prompt "Select an Ollama model:"')
+
+# Check if user canceled
+if [ "$MODEL" = "false" ]; then
+    exit 0
+fi
+INPUT_TEXT="$1"
+
+# Construct the prompt as requested
+PROMPT="Correct the grammatical and spelling errors in the following sentence and provide only the corrected text: '$INPUT_TEXT'"
+
+# Run ollama CLI
+RESPONSE=$(ollama run "$MODEL" "$PROMPT")
+
+# Show a Notification on Mac
+osascript -e "display notification \"Grammar check complete\" with title \"Ollama Grammar Check\""
+
+# Show the response in a dialog box
+osascript -e 'on run {theText}' -e 'display dialog theText with title "Grammar Check Result" buttons {"OK"} default button "OK"' -e 'end run' "$RESPONSE"
+
+# Output for Text Replacement
+echo "$RESPONSE"
